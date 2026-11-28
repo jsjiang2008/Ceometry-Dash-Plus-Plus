@@ -49,10 +49,22 @@ void Player::landOn(float surfaceY) {
 // Update velocity, then position, for one physics step
 void Player::update(float dt, float floorY, bool jumpHeld) {
     if (mode == PlayerMode::Ship) {
+        // Upward speed is negative yVelocity (y grows downward), so flip the
+        // sign to compare it with the "rising fast" threshold (138 px/s).
         const bool risingFast = -yVelocity > shipFastRiseSpeed;
+
+        // Pick one of four accelerations:
+        //   Holding  + rising fast  -> weaker push up   (shipThrustFast)
+        //   Holding  + otherwise    -> stronger push up (shipThrustSlow)
+        //   Released + rising fast  -> stronger pull down (shipFallFast)
+        //   Released + otherwise    -> weaker pull down   (shipFallSlow)
+        // The minus sign makes thrust point up (negative y).
         const float acceleration = jumpHeld
             ? -(risingFast ? shipThrustFast : shipThrustSlow)
             : (risingFast ? shipFallFast : shipFallSlow);
+
+        // Apply the acceleration for this step, then keep the speed within
+        // the ship's limits: at most 576 px/s up and 460.8 px/s down.
         yVelocity = std::clamp(
             yVelocity + acceleration * dt, -shipMaxRiseSpeed, shipMaxFallSpeed
         );
