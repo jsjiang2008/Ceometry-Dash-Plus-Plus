@@ -1,30 +1,42 @@
 #include "Player.hpp"
 #include <algorithm>
 
-// Y increases as you go down so gravity positive, jump velocity negative
-constexpr float gravity = 3779.7296f;
-constexpr float jumpVelocity = -805.9536f;  
-constexpr float maxFallSpeed = 1080.144f;
+// Physics values come from decompiled 2.2 physics code (PlayerObject::updateJump
+// and updateTimeMod at normal speed), converted to this game's pixels.
+//
+// Unit conversion (one block = 30 game units = 40 pixels here):
+//   The source moves y by velocity * 0.225 every 1/240 s step, so one native
+//   velocity unit = 0.225 * 240 = 54 units/s = 1.8 blocks/s = 72 px/s.
+//   Its velocity changes by accel * 0.225 per step, so one native
+//   acceleration unit = 54 * 72 = 3888 px/s^2.
+constexpr float pxPerVelocity = 72.0f;
+constexpr float pxPerAcceleration = 3888.0f;
 
-// Adjustable prototype ship values, not measured Geometry Dash physics.
-constexpr float shipGravity = 900.0f;   // Downward acceleration in pixels/second squared.
-constexpr float shipThrust = 1800.0f;   // Upward acceleration while the button is held.
-constexpr float shipMaxSpeed = 450.0f;  // Vertical speed limit in pixels/second.
+// Y increases as you go down, so gravity is positive and upward speed negative.
+
+// Cube
+constexpr float gravity = 0.958199f * pxPerAcceleration;        // 3725.5 px/s^2
+constexpr float jumpVelocity = -11.180032f * pxPerVelocity;    // -805.0 px/s
+constexpr float maxFallSpeed = 15.0f * pxPerVelocity;          // 1080 px/s
+
+// Ship: the base acceleration is scaled by different factors depending on
+// input and on whether the ship is already moving up quickly.
+constexpr float shipBaseAccel = 0.958199f * pxPerAcceleration;
+constexpr float shipThrustSlow = shipBaseAccel * 0.5f;  // Holding, moving down or rising slowly: 1862.7 px/s^2 up
+constexpr float shipThrustFast = shipBaseAccel * 0.4f;  // Holding, already rising quickly: 1490.2 px/s^2 up
+constexpr float shipFallSlow = shipBaseAccel * 0.32f;   // Released, moving down or rising slowly: 1192.2 px/s^2 down
+constexpr float shipFallFast = shipBaseAccel * 0.48f;   // Released, still rising quickly: 1788.2 px/s^2 down
+// "Rising quickly" means upward speed above twice the gravity value: 138 px/s.
+constexpr float shipFastRiseSpeed = 2.0f * 0.958199f * pxPerVelocity;
+constexpr float shipMaxRiseSpeed = 8.0f * pxPerVelocity;   // 576 px/s
+constexpr float shipMaxFallSpeed = 6.4f * pxPerVelocity;   // 460.8 px/s
 
 // Constructor
 Player::Player(float initialY, float h) {
     yPosition = initialY;
     yVelocity = 0.0f;
-    grounded = true; 
+    grounded = true;
     playerHeight = h;
-}
-
-// If the player is a cube, jump
-void Player::jump() {
-    if (mode == PlayerMode::Cube && grounded) {
-        yVelocity = jumpVelocity;
-        grounded = false;
-    }
 }
 
 // Landing
@@ -34,21 +46,26 @@ void Player::landOn(float surfaceY) {
     grounded = true;
 }
 
-// Update position and velocity every frame
+// Update velocity, then position, for one physics step
 void Player::update(float dt, float floorY, bool jumpHeld) {
-    // Recheck support each step, including after leaving a block
-    grounded = false;
-
     if (mode == PlayerMode::Ship) {
-        // Holding adds lift against gravity; releasing leaves only gravity.
-        const float acceleration = shipGravity - (jumpHeld ? shipThrust : 0.0f);
+        const bool risingFast = -yVelocity > shipFastRiseSpeed;
+        const float acceleration = jumpHeld
+            ? -(risingFast ? shipThrustFast : shipThrustSlow)
+            : (risingFast ? shipFallFast : shipFallSlow);
         yVelocity = std::clamp(
-            yVelocity + acceleration * dt, -shipMaxSpeed, shipMaxSpeed
+            yVelocity + acceleration * dt, -shipMaxRiseSpeed, shipMaxFallSpeed
         );
+    } else if (grounded && jumpHeld) {
+        // A cube on the ground jumps at the start of the step.
+        // Gravity is skipped on the step the jump happens.
+        yVelocity = jumpVelocity;
     } else {
-        // Keep the existing cube gravity and maximum fall speed.
         yVelocity = std::min(yVelocity + gravity * dt, maxFallSpeed);
     }
+
+    // Recheck support each step, including after leaving a block
+    grounded = false;
 
     yPosition += yVelocity * dt;
 
@@ -62,4 +79,3 @@ void Player::update(float dt, float floorY, bool jumpHeld) {
         landOn(floorY);
     }
 }
-

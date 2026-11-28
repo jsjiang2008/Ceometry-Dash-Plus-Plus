@@ -59,7 +59,8 @@ int main(int argc, char* argv[]) {
 
     // Spikes
     float scrollX = 0.0f;
-    constexpr float scrollSpeed = 10.386f * blockSize; // 10.386 is measured block speed in original game
+    // Normal speed: 0.9 * 5.77000189 * 60 = 311.58 units/s = 10.386 blocks/s (decompiled 2.2 values)
+    constexpr float scrollSpeed = 10.386f * blockSize;
 
     // Load the chosen file, or the default level beside the executable.
     Level level;
@@ -311,12 +312,8 @@ int main(int argc, char* argv[]) {
                 SDL_SetWindowTitle(window, "Level complete! Press R to restart");
                 break;
             }
-            
-            // Cubes jump as soon as grounded; ships already applied thrust in update().
-            if (jumpHeld) {
-                player.jump();
-            }
 
+            // Jumping and ship thrust both happen inside player.update().
             accumulator -= TPS;
         }
 

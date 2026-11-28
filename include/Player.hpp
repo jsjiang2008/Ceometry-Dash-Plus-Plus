@@ -31,8 +31,8 @@ public:
         mode = newMode;
     }
 
-    void jump();
-    // Ships use held input for continuous thrust; cubes jump separately after landing.
+    // One physics step. Cubes jump when grounded and jumpHeld is true;
+    // ships use jumpHeld for continuous thrust.
     void update(float dt, float floorY, bool jumpHeld);
     float getY() const {
         return yPosition; 
