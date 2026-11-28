@@ -1,0 +1,68 @@
+# Takeoff: an original beginner level that uses both modes (about 36 seconds).
+# Cube warm-up -> steps and platforms -> ship flight -> cube finish.
+# Each line: type column row width height, in grid cells. Row 0 rests on the floor.
+# Starts in cube mode (no start line). The last spike ends at column 364;
+# the finish flag follows twelve clear cells later, at column 376.
+
+# 1. Cube warm-up: singles, then doubles, with plenty of space between them.
+spike 18 0 1 1
+spike 30 0 1 1
+spike 42 0 1 1
+spike 43 0 1 1
+spike 56 0 1 1
+spike 57 0 1 1
+
+# 2. Steps: up one cell, up another, then walk back down.
+block 70 0 8 1
+block 78 0 8 2
+block 86 0 6 1
+spike 100 0 1 1
+
+# A spike on a platform, seven clear cells from its leading edge.
+block 112 0 12 1
+spike 119 1 1 1
+spike 136 0 1 1
+spike 137 0 1 1
+
+# 3. Ship section. The cube runs into the ship portal on the floor.
+portal_ship 150 0 1 3
+
+# Roof over the flight section: its underside is at row 10. Don't touch it.
+block 150 10 108 2.5
+
+# Alternate: over a floor pillar, then under a ceiling pillar.
+block 170 0 3 5
+block 186 5 3 5
+block 202 0 3 5
+block 218 5 3 5
+
+# A doorway: fly through the gap between rows 3 and 7.
+block 234 0 3 3
+block 234 7 3 3
+
+# Floor spikes: stay airborne until the cube portal.
+spike 244 0 1 1
+spike 245 0 1 1
+spike 246 0 1 1
+spike 247 0 1 1
+
+# Full-height cube portal: catches the ship at any height under the roof.
+portal_cube 254 0 1 10
+
+# 4. Cube finish. The cube falls to the floor after the portal.
+spike 272 0 1 1
+spike 273 0 1 1
+
+# A three-step staircase, then a drop back to the floor.
+block 286 0 6 1
+block 292 0 6 2
+block 298 0 6 3
+spike 314 0 1 1
+spike 315 0 1 1
+spike 328 0 1 1
+
+# One last spike on a platform, then a final double.
+block 340 0 10 1
+spike 347 1 1 1
+spike 362 0 1 1
+spike 363 0 1 1

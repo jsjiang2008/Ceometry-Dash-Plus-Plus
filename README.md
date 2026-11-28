@@ -88,6 +88,17 @@ reset every gate and restore the level's starting mode. The gates are not solid 
 do not cause damage. Overlapping gates activate in file order if touched
 in the same physics step. The finish flag also accounts for portal positions.
 
+## Takeoff level
+
+```bash
+./build/ceometry-dash levels/takeoff.level
+```
+
+An original beginner level of about 36 seconds that uses both modes. A cube
+warm-up with steps and platforms leads into a ship section: fly over floor
+pillars, under ceiling pillars, through a doorway, and over floor spikes. A
+full-height cube portal then returns to cube mode for the finish.
+
 ## Level format
 
 Each nonempty line describes one object:
