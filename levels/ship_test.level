@@ -6,7 +6,7 @@ start ship
 
 # A roof and the existing ground form a corridor ten cells high.
 # The roof's underside is at y = 100; the floor is at y = 500.
-# Touching the roof from below is fatal with the current collision rules.
+# The ship can slide along the roof's underside; only block sides and spikes kill.
 block 0 10 104 2.5
 
 # Clear takeoff area, then climb over the first floor pillar.

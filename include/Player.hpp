@@ -38,6 +38,8 @@ public:
         return yPosition; 
     }
     void landOn(float surfaceY);
+    // Ships only: stop moving up and rest just below a block's bottom edge
+    void hitCeiling(float ceilingY);
     bool isFalling() const {
         return yVelocity >= 0.0f;
     }

@@ -27,7 +27,7 @@ spike 137 0 1 1
 # 3. Ship section. The cube runs into the ship portal on the floor.
 portal_ship 150 0 1 3
 
-# Roof over the flight section: its underside is at row 10. Don't touch it.
+# Roof over the flight section: its underside is at row 10. The ship can slide along it.
 block 150 10 108 2.5
 
 # Alternate: over a floor pillar, then under a ceiling pillar.

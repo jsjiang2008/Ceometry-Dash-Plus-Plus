@@ -158,6 +158,7 @@ int main(int argc, char* argv[]) {
         dying = false;
         deathTimer = 0.0f;
 
+        // Set window title to game name
         SDL_SetWindowTitle(window, "Ceometry Dash++");
 
         accumulator = 0.0;
@@ -249,10 +250,39 @@ int main(int argc, char* argv[]) {
                 }
             }
 
-                if (landingY < floorRect.y) {
-                    player.landOn(landingY);
+            if (landingY < floorRect.y) {
+                player.landOn(landingY);
+                playerRect.y = player.getY();
+            }
+
+            // Ships can bump into the underside of a block without dying.
+            // Find the lowest block bottom the ship's top edge crossed this step.
+            if (player.getMode() == PlayerMode::Ship && !player.isFalling()) {
+                const float previousTop = previousBottom - playerRect.h;
+                const float currentTop = playerRect.y;
+                float ceilingY = -1.0f; // No ceiling hit yet (block bottoms are always >= 0).
+
+                for (const Block& block : blocks) {
+                    const SDL_FRect box = block.getHitbox(scrollX);
+                    const float boxBottom = box.y + box.h;
+
+                    const bool overlapsHorizontally = playerRect.x < box.x + box.w 
+                                                   && playerRect.x + playerRect.w > box.x;
+
+                    // Last step the ship was fully below the block; now its top is above the bottom.
+                    const bool crossedBottom = previousTop >= boxBottom && currentTop <= boxBottom;
+
+                    if (overlapsHorizontally && crossedBottom && boxBottom > ceilingY) {
+                        ceilingY = boxBottom;
+                    }
+                }
+
+                if (ceilingY >= 0.0f) {
+                    // Stop just under the block; the crash check below then sees no overlap.
+                    player.hitCeiling(ceilingY);
                     playerRect.y = player.getY();
                 }
+            }
 
 
             // Bool to track if death happened

@@ -63,9 +63,11 @@ cmake --build build --target ceometry-dash -j 2
 ```
 
 The course takes about eleven seconds. Climb over the floor pillars and
-descend below the ceiling pillars. Hitting a pillar's side, the roof's
-underside, or a spike plays the death animation and restarts the attempt.
-The floor and block tops remain safe landing surfaces. Press R to restart
+descend below the ceiling pillars. Hitting a pillar's side or a spike plays
+the death animation and restarts the attempt. The floor and block tops are
+safe landing surfaces, and in ship mode the roof and block undersides are
+safe too: the ship stops and slides along them. A cube still dies if it
+jumps into the underside of a block. Press R to restart
 manually; both restart paths restore the level's starting mode.
 
 Reach the green flag to finish. This course uses the current prototype ship

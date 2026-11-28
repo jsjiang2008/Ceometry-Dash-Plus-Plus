@@ -46,6 +46,12 @@ void Player::landOn(float surfaceY) {
     grounded = true;
 }
 
+// Bumping into a ceiling: put the player's top at the ceiling and cancel upward speed
+void Player::hitCeiling(float ceilingY) {
+    yPosition = ceilingY;
+    yVelocity = std::max(yVelocity, 0.0f);
+}
+
 // Update velocity, then position, for one physics step
 void Player::update(float dt, float floorY, bool jumpHeld) {
     if (mode == PlayerMode::Ship) {
