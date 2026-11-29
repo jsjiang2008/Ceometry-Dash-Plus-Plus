@@ -1,8 +1,9 @@
-# Takeoff: an original beginner level that uses both modes (about 36 seconds).
-# Cube warm-up -> steps and platforms -> ship flight -> cube finish.
+# Skyline Sprint: an original level that uses both modes (about 38 seconds).
+# Cube warm-up -> steps and platforms -> ship flight -> cube finish -> harder
+# jumps (two-tall towers and triple spikes) -> cool-down.
 # Each line: type column row width height, in grid cells. Row 0 rests on the floor.
-# Starts in cube mode (no start line). The last spike ends at column 364;
-# the finish flag follows twelve clear cells later, at column 376.
+# Starts in cube mode (no start line). The last spike ends at column 380;
+# the finish flag follows twelve clear cells later, at column 392.
 
 # 1. Cube warm-up: singles, then doubles, with plenty of space between them.
 spike 18 0 1 1
@@ -53,16 +54,29 @@ portal_cube 254 0 1 10
 spike 272 0 1 1
 spike 273 0 1 1
 
-# A three-step staircase, then a drop back to the floor.
-block 286 0 6 1
-block 292 0 6 2
-block 298 0 6 3
+# 5. Harder jumps.
+# Two blocks stacked into a narrow tower: jump onto it straight from the floor.
+# Jump about two cells before it; too early or too late hits its side.
+block 288 0 1 1
+block 288 1 1 1
+
+# A wider block two cells tall, then drop back to the floor.
+block 300 0 3 2
+
+# Triple spike: the tightest jump in the level. Jump as late as you dare.
 spike 314 0 1 1
 spike 315 0 1 1
-spike 328 0 1 1
+spike 316 0 1 1
 
-# One last spike on a platform, then a final double.
-block 340 0 10 1
-spike 347 1 1 1
-spike 362 0 1 1
-spike 363 0 1 1
+# Combo: land on a tower, drop off, then clear another triple.
+block 330 0 1 1
+block 330 1 1 1
+spike 340 0 1 1
+spike 341 0 1 1
+spike 342 0 1 1
+
+# 6. Cool-down: one last spike on a platform, then a final double.
+block 356 0 10 1
+spike 363 1 1 1
+spike 378 0 1 1
+spike 379 0 1 1

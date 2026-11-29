@@ -90,16 +90,17 @@ reset every gate and restore the level's starting mode. The gates are not solid 
 do not cause damage. Overlapping gates activate in file order if touched
 in the same physics step. The finish flag also accounts for portal positions.
 
-## Takeoff level
+## Skyline Sprint level
 
 ```bash
-./build/ceometry-dash levels/takeoff.level
+./build/ceometry-dash levels/skyline_sprint.level
 ```
 
-An original beginner level of about 36 seconds that uses both modes. A cube
-warm-up with steps and platforms leads into a ship section: fly over floor
-pillars, under ceiling pillars, through a doorway, and over floor spikes. A
-full-height cube portal then returns to cube mode for the finish.
+An original level of about 38 seconds that uses both modes. A cube warm-up
+with steps and platforms leads into a ship section: fly over floor pillars,
+under ceiling pillars, through a doorway, and over floor spikes. A
+full-height cube portal then returns to cube mode for a harder finish: jump
+straight onto two-cell-tall towers and clear triple spikes.
 
 ## Level format
 
