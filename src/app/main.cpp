@@ -9,8 +9,11 @@
 #include "Player.hpp"
 #include "Level.hpp"
 
+// Argument count, argument vector
 int main(int argc, char* argv[]) {
+    // Don't take more than two arguments because the game accepts 1 level
     if (argc > 2 || (argc == 2 && std::string_view(argv[1]) == "--help")) {
+        // If the user wanted help, tell them the build command with optional level file in []
         std::cout << "Usage: ceometry-dash [path/to/level.level]\n";
         return argc > 2 ? 1 : 0;
     }
@@ -43,6 +46,9 @@ int main(int argc, char* argv[]) {
         SDL_Quit();
         return 1;
     }
+
+    // Match user's monitor refresh rate, if fail, go back to 60fps
+    const bool vsyncOn = SDL_SetRenderVSync(renderer, 1);
 
     // Define default size of one block
     constexpr float blockSize = 40.0f;
@@ -438,8 +444,8 @@ int main(int argc, char* argv[]) {
         // Measure time elapsed in the frame
         Uint64 frameWorkNS = SDL_GetTicksNS() - frameStart;
         
-        // Wait for the unused portion of how long the frame lasts
-        if (frameWorkNS < targetFrameNS) {
+        // Wait for the unused portion of how long the frame lasts, only if VSync is off
+        if (!vsyncOn && frameWorkNS < targetFrameNS) {
             SDL_DelayNS(targetFrameNS - frameWorkNS);
         }
     }
