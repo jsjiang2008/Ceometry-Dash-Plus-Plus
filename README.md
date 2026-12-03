@@ -93,6 +93,7 @@ in the same physics step. The finish flag also accounts for portal positions.
 ## Skyline Sprint level
 
 ```bash
+cmake --build build --target ceometry-dash -j 2
 ./build/ceometry-dash levels/skyline_sprint.level
 ```
 

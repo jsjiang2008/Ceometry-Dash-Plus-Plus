@@ -63,8 +63,9 @@ int main(int argc, char* argv[]) {
     // Player (its starting mode comes from the level file, loaded below)
     Player player{playerRect.y, playerRect.h};
 
-    // Spikes
     float scrollX = 0.0f;
+    Uint64 physicsStep = 0; // Physics steps since start of attempt
+
     // Normal speed: 0.9 * 5.77000189 * 60 = 311.58 units/s = 10.386 blocks/s (decompiled 2.2 values)
     constexpr float scrollSpeed = 10.386f * blockSize;
 
@@ -158,6 +159,7 @@ int main(int argc, char* argv[]) {
         // Reset stuff
         playerRect.y = player.getY();
         scrollX = 0.0f;
+        physicsStep = 0;
         levelComplete = false;
 
         // Cancel any death animation when restarting, including with R.
@@ -228,8 +230,9 @@ int main(int argc, char* argv[]) {
             // Move the player and detect landing first.
             player.update(dt, floorRect.y, jumpHeld);
 
-            // Scroll in the level
-            scrollX += scrollSpeed * dt;
+            // Compute the scroll from the step count (in double precision) so rounding errors can't build up
+            ++physicsStep;
+            scrollX = static_cast<float>(physicsStep * static_cast<double>(scrollSpeed) * TPS);
 
             // Use player position to check for death
             playerRect.y = player.getY();
