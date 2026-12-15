@@ -21,12 +21,18 @@ jobs:
     steps:
       # Download this repo's code onto the machine.
       - name: Check out code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      # Install Ninja, the build tool CMake writes instructions for.
-      # (CMake and a C++ compiler come preinstalled.)
-      - name: Install Ninja
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      # Install what the fresh machine is missing (CMake and a C++ compiler
+      # come preinstalled):
+      #   ninja-build              the build tool CMake writes instructions for
+      #   libx11-dev, libxext-dev  X11 window libraries. SDL refuses to build
+      #                            on Linux without X11 or Wayland, so it can
+      #                            open a game window.
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libx11-dev libxext-dev
 
       # Same commands you run locally. -G Ninja picks Ninja as the build tool.
       # This also downloads SDL3 and GoogleTest, which takes a minute or two.
