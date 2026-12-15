@@ -1,0 +1,44 @@
+# GitHub Actions reads every .yml file in .github/workflows/ and runs it
+# on GitHub's computers. This one builds the project and runs the tests.
+
+# The name shown in the Actions tab and next to each commit.
+name: CI
+
+# When to run:
+on:
+  push:                 # every push to master
+    branches: [master]
+  pull_request:         # every pull request into master
+    branches: [master]
+  workflow_dispatch:    # a "Run workflow" button in the Actions tab
+
+jobs:
+  build-and-test:
+    # A fresh Linux machine. It starts empty every time, so it also catches
+    # anything that only works because of something installed on your computer.
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download this repo's code onto the machine.
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      # Install Ninja, the build tool CMake writes instructions for.
+      # (CMake and a C++ compiler come preinstalled.)
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      # Same commands you run locally. -G Ninja picks Ninja as the build tool.
+      # This also downloads SDL3 and GoogleTest, which takes a minute or two.
+      - name: Configure
+        run: cmake -S . -B build -G Ninja
+
+      # Build everything: the game and the tests. If the game stops
+      # compiling, CI fails here even if all tests would pass.
+      - name: Build
+        run: cmake --build build -j 4
+
+      # Run every test. If any test fails, ctest exits with an error,
+      # which marks the whole run as failed (red X on GitHub).
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

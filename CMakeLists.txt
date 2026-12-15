@@ -43,35 +43,44 @@ FetchContent_Declare(
 # including SDL3::SDL3, which is linked below.
 FetchContent_MakeAvailable(SDL3)
 
-# --- The game ---------------------------------------------------------------
-# Create a program called ceometry-dash from these .cpp files.
-# A new .cpp file must be added to this list, or it won't be compiled.
-# (Headers in include/ don't need listing.)
-add_executable(ceometry-dash
-    src/app/main.cpp
+# --- Game rules library -----------------------------------------------------
+# The game's rules are compiled once into a library (ceometry_core) that both
+# the game and the tests link, so the tests check the exact same code.
+# A new .cpp file for the rules must be added to this list, or it won't be
+# compiled. (Headers in include/ don't need listing.)
+add_library(ceometry_core STATIC
     src/core/Player.cpp
     src/core/Level.cpp
 )
+
+# Let the compiler look inside the include/ folder for #include statements.
+# PUBLIC means anything that links ceometry_core gets this setting too.
+target_include_directories(ceometry_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+
+# Block/Spike/Portal headers still include SDL for drawing, so the library
+# needs SDL for now. Phase 1 moves drawing out and removes this.
+target_link_libraries(ceometry_core PUBLIC SDL3::SDL3)
+
+# --- The game ---------------------------------------------------------------
+# The game program: main.cpp plus the rules library (which brings SDL with it).
+add_executable(ceometry-dash
+    src/app/main.cpp
+)
+target_link_libraries(ceometry-dash PRIVATE ceometry_core)
 
 # Turn on compiler warnings so it points out likely mistakes.
 # If compiler is...
 #   GCC/Clang: -Wall -Wextra -Wpedantic   (common + extra + strict-standard warnings)
 #   MSVC (Visual Studio's compiler): /W4  (its high warning level)
-# PRIVATE means these flags apply only to this program, not to anything using it.
-target_compile_options(ceometry-dash PRIVATE
-    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
-    $<$<CXX_COMPILER_ID:MSVC>:/W4>
-)
-
-# Let compiler look inside include/ folder for #include statements.
-target_include_directories(ceometry-dash PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/include"
-)
-
-# Link SDL3 into the game.
-target_link_libraries(
-    ceometry-dash PRIVATE SDL3::SDL3
-)
+# PRIVATE means these flags apply only to that target, not to anything using it.
+foreach(target IN ITEMS ceometry_core ceometry-dash)
+    target_compile_options(${target} PRIVATE
+        $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
+        $<$<CXX_COMPILER_ID:MSVC>:/W4>
+    )
+endforeach()
 
 # --- Level files ------------------------------------------------------------
 # Refresh level data on every build, even when no C++ files changed.
@@ -93,3 +102,33 @@ add_custom_target(copy_levels
 
 # Run copy_levels before building the game, every time it's built.
 add_dependencies(ceometry-dash copy_levels)
+
+# --- Tests ------------------------------------------------------------------
+# Download GoogleTest (a C++ test library) the same way as SDL.
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG v1.15.2
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(googletest)
+
+# Turn on CTest, CMake's test runner: "ctest --test-dir build" runs every test.
+enable_testing()
+
+# The test program: test files plus the same rules library the game uses.
+# GTest::gtest_main supplies main(), so test files only contain tests.
+add_executable(ceometry-tests
+    tests/PlayerTests.cpp
+    tests/LevelTests.cpp
+)
+target_link_libraries(ceometry-tests PRIVATE ceometry_core GTest::gtest_main)
+target_compile_options(ceometry-tests PRIVATE
+    $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
+    $<$<CXX_COMPILER_ID:MSVC>:/W4>
+)
+
+# Find every TEST(...) in the test program and register it with CTest,
+# so ctest lists and reports each test separately.
+include(GoogleTest)
+gtest_discover_tests(ceometry-tests)
