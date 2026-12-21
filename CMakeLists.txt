@@ -59,16 +59,16 @@ target_include_directories(ceometry_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 
-# Block/Spike/Portal headers still include SDL for drawing, so the library
-# needs SDL for now. Phase 1 moves drawing out and removes this.
-target_link_libraries(ceometry_core PUBLIC SDL3::SDL3)
+# Note: no SDL here. The rules are plain C++, so tests, a headless simulator
+# or a Python module can use them without a window library.
 
 # --- The game ---------------------------------------------------------------
-# The game program: main.cpp plus the rules library (which brings SDL with it).
+# The game program: main.cpp plus the rules library, and SDL for the window,
+# input and drawing. Only the game links SDL.
 add_executable(ceometry-dash
     src/app/main.cpp
 )
-target_link_libraries(ceometry-dash PRIVATE ceometry_core)
+target_link_libraries(ceometry-dash PRIVATE ceometry_core SDL3::SDL3)
 
 # Turn on compiler warnings so it points out likely mistakes.
 # If compiler is...

@@ -103,7 +103,7 @@ under ceiling pillars, through a doorway, and over floor spikes. A
 full-height cube portal then returns to cube mode for a harder finish: jump
 straight onto two-cell-tall towers and clear triple spikes.
 
-## Level format
+## Level file format
 
 Each nonempty line describes one object:
 
