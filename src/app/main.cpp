@@ -8,6 +8,83 @@
 #include <vector>
 #include "Player.hpp"
 #include "Level.hpp"
+#include "Rect.hpp"
+
+// --- Drawing ------------------------------------------------------------------
+// The game objects only store positions now, so drawing them happens here.
+// "static" means only this file uses these functions.
+
+// SDL can only draw its own rectangle type, so convert ours.
+static SDL_FRect toSDL(const Rect& r) {
+    return {r.x, r.y, r.w, r.h};
+}
+
+static void drawBlock(SDL_Renderer* renderer, const Block& block,
+                      float scrollX, bool showHitbox) {
+    const SDL_FRect rect = toSDL(block.getVisualRect(scrollX));
+
+    // Draw a blue block with a white border.
+    SDL_SetRenderDrawColor(renderer, 60, 100, 150, 255);
+    SDL_RenderFillRect(renderer, &rect);
+
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderRect(renderer, &rect);
+
+    if (showHitbox) {
+        const SDL_FRect box = toSDL(block.getHitbox(scrollX));
+        // The red hitbox outline covers the block's border.
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+        SDL_RenderRect(renderer, &box);
+    }
+}
+
+static void drawSpike(SDL_Renderer* renderer, const Spike& spike,
+                      float scrollX, bool showHitbox) {
+    const SDL_FRect rect = toSDL(spike.getVisualRect(scrollX));
+
+    // Bottom left, tip, bottom right, bottom left to form a spike
+    const SDL_FPoint points[]{
+        {rect.x,                rect.y + rect.h},
+        {rect.x + rect.w * 0.5f, rect.y},
+        {rect.x + rect.w,        rect.y + rect.h},
+        {rect.x,                rect.y + rect.h}
+    };
+
+    // Draw lines from the points to each other
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderLines(renderer, points, 4);
+
+    if (showHitbox) {
+        const SDL_FRect box = toSDL(spike.getHitbox(scrollX));
+        // Red hitbox
+        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+        SDL_RenderRect(renderer, &box);
+    }
+}
+
+static void drawPortal(SDL_Renderer* renderer, const Portal& portal,
+                       float scrollX, bool activated) {
+    const SDL_FRect rect = toSDL(portal.getVisualRect(scrollX));
+
+    // Green gates select cube mode; blue gates select ship mode.
+    SDL_Color color = portal.getTargetMode() == PlayerMode::Cube
+        ? SDL_Color{80, 220, 120, 255}
+        : SDL_Color{80, 180, 255, 255};
+    if (activated) {
+        color = SDL_Color{90, 95, 110, 255}; // Used gates stay dim until restart.
+    }
+    SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+    SDL_RenderRect(renderer, &rect);
+
+    // A second outline makes the portal look different from a solid block.
+    const SDL_FRect inner{
+        rect.x + rect.w * 0.12f, rect.y + rect.h * 0.02f,
+        rect.w * 0.76f, rect.h * 0.96f
+    };
+    SDL_RenderRect(renderer, &inner);
+    SDL_RenderDebugText(renderer, rect.x + rect.w * 0.5f - 16.0f, rect.y + 8.0f,
+                        portal.getTargetMode() == PlayerMode::Cube ? "CUBE" : "SHIP");
+}
 
 // Argument count, argument vector
 int main(int argc, char* argv[]) {
@@ -56,7 +133,7 @@ int main(int argc, char* argv[]) {
     // Create two rectangles, one for the ground, one for the floor
     // The parameters are as follows {distance from left of screen, distance from top of screen, width, height}
     SDL_FRect floorRect{0.0f, 500.0f, 800.0f, 100.0f};
-    SDL_FRect playerRect{150.0f, floorRect.y - blockSize, blockSize, blockSize};
+    Rect playerRect{150.0f, floorRect.y - blockSize, blockSize, blockSize};
 
     // Create objects
 
@@ -106,15 +183,15 @@ int main(int argc, char* argv[]) {
     // Leave a clear runout after the last object, then finish the level.
     float lastObjectRight = playerRect.x;
     for (const Block& block : blocks) {
-        const SDL_FRect rect = block.getVisualRect(0.0f);
+        const Rect rect = block.getVisualRect(0.0f);
         lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
     }
     for (const Spike& spike : spikes) {
-        const SDL_FRect rect = spike.getVisualRect(0.0f);
+        const Rect rect = spike.getVisualRect(0.0f);
         lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
     }
     for (const Portal& portal : portals) {
-        const SDL_FRect rect = portal.getVisualRect(0.0f);
+        const Rect rect = portal.getVisualRect(0.0f);
         lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
     }
     const float finishX = lastObjectRight + 12.0f * blockSize;
@@ -243,7 +320,7 @@ int main(int argc, char* argv[]) {
 
             if (player.isFalling()) {
                 for (const Block& block : blocks) {
-                    const SDL_FRect box = block.getHitbox(scrollX);
+                    const Rect box = block.getHitbox(scrollX);
 
                     const bool overlapsHorizontally =
                         playerRect.x < box.x + box.w &&
@@ -272,7 +349,7 @@ int main(int argc, char* argv[]) {
                 float ceilingY = -1.0f; // No ceiling hit yet (block bottoms are always >= 0).
 
                 for (const Block& block : blocks) {
-                    const SDL_FRect box = block.getHitbox(scrollX);
+                    const Rect box = block.getHitbox(scrollX);
                     const float boxBottom = box.y + box.h;
 
                     const bool overlapsHorizontally = playerRect.x < box.x + box.w 
@@ -300,7 +377,7 @@ int main(int argc, char* argv[]) {
 
             // See if crash into block
             for (const Block& block : blocks) {
-                const SDL_FRect box = block.getHitbox(scrollX);
+                const Rect box = block.getHitbox(scrollX);
 
                 const bool overlaps =
                     playerRect.x < box.x + box.w &&
@@ -317,10 +394,10 @@ int main(int argc, char* argv[]) {
             // for loop: const to not change objects, & to access without copying
             for (const Spike& spike : spikes) {
                 if (died) break;
-                const SDL_FRect hitbox = spike.getHitbox(scrollX);
+                const Rect hitbox = spike.getHitbox(scrollX);
                 
                 // Set died to true
-                if (SDL_HasRectIntersectionFloat(&playerRect, &hitbox)) {
+                if (touchesOrOverlaps(playerRect, hitbox)) {
                     died = true;
                     break;
                 }
@@ -338,8 +415,8 @@ int main(int argc, char* argv[]) {
             for (std::size_t i = 0; i < portals.size(); ++i) {
                 if (activatedPortals[i]) continue;
 
-                const SDL_FRect hitbox = portals[i].getHitbox(scrollX);
-                if (SDL_HasRectIntersectionFloat(&playerRect, &hitbox)) {
+                const Rect hitbox = portals[i].getHitbox(scrollX);
+                if (touchesOrOverlaps(playerRect, hitbox)) {
                     player.setMode(portals[i].getTargetMode());
                     activatedPortals[i] = true;
                 }
@@ -374,15 +451,15 @@ int main(int argc, char* argv[]) {
 
         // Draw spikes
         for (const Spike& spike : spikes) {
-            spike.draw(renderer, scrollX, showHitboxes);
+            drawSpike(renderer, spike, scrollX, showHitboxes);
         }
 
         for (const Block& block : blocks) {
-            block.draw(renderer, scrollX, showHitboxes);
+            drawBlock(renderer, block, scrollX, showHitboxes);
         }
 
         for (std::size_t i = 0; i < portals.size(); ++i) {
-            portals[i].draw(renderer, scrollX, activatedPortals[i]);
+            drawPortal(renderer, portals[i], scrollX, activatedPortals[i]);
         }
 
         // Green flag marks the end of the clear runout.
@@ -393,7 +470,7 @@ int main(int argc, char* argv[]) {
         SDL_RenderFillRect(renderer, &finishFlag);
 
         // Animate a copy so the player's position and hitbox stay unchanged.
-        SDL_FRect drawRect = playerRect;
+        SDL_FRect drawRect = toSDL(playerRect);
         Uint8 alpha = 255;
 
         if (dying) {
