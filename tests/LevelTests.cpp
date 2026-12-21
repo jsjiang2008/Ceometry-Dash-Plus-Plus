@@ -59,7 +59,7 @@ TEST(LevelLoading, ConvertsGridCellsToPixels) {
     const Level level = load("ceometry_block.level", "block 10 0 1 2\n");
     ASSERT_EQ(level.getBlocks().size(), 1u);  // Stop here if there's no block to check
 
-    const SDL_FRect rect = level.getBlocks()[0].getVisualRect(0.0f);
+    const Rect rect = level.getBlocks()[0].getVisualRect(0.0f);
     EXPECT_FLOAT_EQ(rect.x, 400.0f);  // Column 10 * 40
     EXPECT_FLOAT_EQ(rect.y, 420.0f);  // 500 - (row 0 + height 2) * 40
     EXPECT_FLOAT_EQ(rect.w, 40.0f);
