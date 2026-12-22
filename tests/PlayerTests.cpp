@@ -4,13 +4,13 @@
 
 #include <algorithm>
 
+#include "Constants.hpp"  // floorY, blockSize, tickDt: the same values the game uses
 #include "Player.hpp"
 
 namespace {
 
-    constexpr float dt = 1.0f / 240.0f;  // One physics step, same as the game
-    constexpr float floorY = 500.0f;     // Same floor height as the game
-    constexpr float size = 40.0f;        // One block, the player's size
+    constexpr float dt = tickDt;         // One physics step
+    constexpr float size = blockSize;    // The player's size
     constexpr float farFloor = 1e6f;     // A floor the player never reaches
 
     // Player has no velocity getter, so measure speed as distance moved in one step.

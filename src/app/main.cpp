@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <vector>
+#include "Constants.hpp"
 #include "Player.hpp"
 #include "Level.hpp"
 #include "Rect.hpp"
@@ -127,13 +128,11 @@ int main(int argc, char* argv[]) {
     // Match user's monitor refresh rate, if fail, go back to 60fps
     const bool vsyncOn = SDL_SetRenderVSync(renderer, 1);
 
-    // Define default size of one block
-    constexpr float blockSize = 40.0f;
-
-    // Create two rectangles, one for the ground, one for the floor
+    // Create two rectangles, one for the floor (only drawn), one for the player
     // The parameters are as follows {distance from left of screen, distance from top of screen, width, height}
-    SDL_FRect floorRect{0.0f, 500.0f, 800.0f, 100.0f};
-    Rect playerRect{150.0f, floorRect.y - blockSize, blockSize, blockSize};
+    // blockSize, floorY, playerX, scrollSpeed and the tick lengths come from Constants.hpp
+    const SDL_FRect floorRect{0.0f, floorY, 800.0f, 100.0f};
+    Rect playerRect{playerX, floorY - blockSize, blockSize, blockSize};
 
     // Create objects
 
@@ -142,9 +141,6 @@ int main(int argc, char* argv[]) {
 
     float scrollX = 0.0f;
     Uint64 physicsStep = 0; // Physics steps since start of attempt
-
-    // Normal speed: 0.9 * 5.77000189 * 60 = 311.58 units/s = 10.386 blocks/s (decompiled 2.2 values)
-    constexpr float scrollSpeed = 10.386f * blockSize;
 
     // Load the chosen file, or the default level beside the executable.
     Level level;
@@ -159,7 +155,7 @@ int main(int argc, char* argv[]) {
             }
             levelPath = std::filesystem::path(basePath) / "levels" / "first.level";
         }
-        level = Level::loadFromFile(levelPath, blockSize, floorRect.y);
+        level = Level::loadFromFile(levelPath, blockSize, floorY);
     } catch (const std::exception& error) {
         std::cerr << "Level loading failed: " << error.what() << '\n';
         SDL_DestroyRenderer(renderer);
@@ -209,13 +205,10 @@ int main(int argc, char* argv[]) {
     bool running = true;
     SDL_Event event;
 
-    // Physics advance in steps of 1/240 of a second (Ticks per second)
-    // 2.2 Geometry dash uses 240 TPS
-    // This way movement stays consistent when rendering speed changes
-    constexpr double TPS = 1.0 / 240.0;
+    // Physics advance in fixed steps of tickSeconds (1/240 s, see Constants.hpp).
+    // The accumulator stores real time that hasn't been simulated yet.
     double accumulator = 0.0;
     Uint64 previousTime = SDL_GetTicksNS();
-    constexpr float dt = static_cast<float>(TPS);
 
     // Define frame target
     constexpr Uint64 targetFPS = 60;
@@ -226,7 +219,7 @@ int main(int argc, char* argv[]) {
     // local variables without passing them
     const auto restartLevel = [&]() {
         player = Player{
-            floorRect.y - playerRect.h,
+            floorY - playerRect.h,
             playerRect.h
         };
         player.setMode(startingMode);
@@ -300,23 +293,23 @@ int main(int argc, char* argv[]) {
         }
 
         // Update physics
-        while (accumulator >= TPS) {
+        while (accumulator >= tickSeconds) {
             // Remember previous surface
             const float previousBottom = player.getY() + playerRect.h;
 
             // Move the player and detect landing first.
-            player.update(dt, floorRect.y, jumpHeld);
+            player.update(tickDt, floorY, jumpHeld);
 
             // Compute the scroll from the step count (in double precision) so rounding errors can't build up
             ++physicsStep;
-            scrollX = static_cast<float>(physicsStep * static_cast<double>(scrollSpeed) * TPS);
+            scrollX = static_cast<float>(physicsStep * static_cast<double>(scrollSpeed) * tickSeconds);
 
             // Use player position to check for death
             playerRect.y = player.getY();
             const float currentBottom = playerRect.y + playerRect.h;
 
             // Find the highest block top crossed during this step.
-            float landingY = floorRect.y;
+            float landingY = floorY;
 
             if (player.isFalling()) {
                 for (const Block& block : blocks) {
@@ -336,7 +329,7 @@ int main(int argc, char* argv[]) {
                 }
             }
 
-            if (landingY < floorRect.y) {
+            if (landingY < floorY) {
                 player.landOn(landingY);
                 playerRect.y = player.getY();
             }
@@ -430,7 +423,7 @@ int main(int argc, char* argv[]) {
             }
 
             // Jumping and ship thrust both happen inside player.update().
-            accumulator -= TPS;
+            accumulator -= tickSeconds;
         }
 
 
@@ -463,7 +456,7 @@ int main(int argc, char* argv[]) {
         }
 
         // Green flag marks the end of the clear runout.
-        const SDL_FRect finishPole{finishX - scrollX, floorRect.y - 160.0f, 4.0f, 160.0f};
+        const SDL_FRect finishPole{finishX - scrollX, floorY - 160.0f, 4.0f, 160.0f};
         const SDL_FRect finishFlag{finishPole.x + finishPole.w, finishPole.y, 44.0f, 24.0f};
         SDL_SetRenderDrawColor(renderer, 60, 220, 120, 255);
         SDL_RenderFillRect(renderer, &finishPole);

@@ -6,12 +6,10 @@
 #include <stdexcept>
 #include <string>
 
+#include "Constants.hpp"  // blockSize and floorY: the same values the game uses
 #include "Level.hpp"
 
 namespace {
-
-constexpr float blockSize = 40.0f;
-constexpr float floorY = 500.0f;
 
 // Write text to a file in the system's temp folder and return its path.
 std::filesystem::path writeLevel(const std::string& name, const std::string& text) {
