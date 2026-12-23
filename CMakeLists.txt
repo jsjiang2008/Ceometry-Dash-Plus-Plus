@@ -51,6 +51,7 @@ FetchContent_MakeAvailable(SDL3)
 add_library(ceometry_core STATIC
     src/core/Player.cpp
     src/core/Level.cpp
+    src/core/Collision.cpp
 )
 
 # Let the compiler look inside the include/ folder for #include statements.
@@ -121,6 +122,7 @@ enable_testing()
 add_executable(ceometry-tests
     tests/PlayerTests.cpp
     tests/LevelTests.cpp
+    tests/CollisionTests.cpp
 )
 target_link_libraries(ceometry-tests PRIVATE ceometry_core GTest::gtest_main)
 target_compile_options(ceometry-tests PRIVATE

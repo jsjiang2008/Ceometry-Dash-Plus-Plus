@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <vector>
+#include "Collision.hpp"
 #include "Constants.hpp"
 #include "Player.hpp"
 #include "Level.hpp"
@@ -304,97 +305,30 @@ int main(int argc, char* argv[]) {
             ++physicsStep;
             scrollX = static_cast<float>(physicsStep * static_cast<double>(scrollSpeed) * tickSeconds);
 
-            // Use player position to check for death
+            // Use player position to check for collisions (see Collision.hpp)
             playerRect.y = player.getY();
-            const float currentBottom = playerRect.y + playerRect.h;
 
-            // Find the highest block top crossed during this step.
-            float landingY = floorY;
-
+            // Land on the highest block top crossed during this step, if any.
             if (player.isFalling()) {
-                for (const Block& block : blocks) {
-                    const Rect box = block.getHitbox(scrollX);
-
-                    const bool overlapsHorizontally =
-                        playerRect.x < box.x + box.w &&
-                        playerRect.x + playerRect.w > box.x;
-
-                    const bool crossedTop =
-                        previousBottom <= box.y &&
-                        currentBottom >= box.y;
-                    
-                    if (overlapsHorizontally && crossedTop && box.y < landingY) {
-                        landingY = box.y;
-                    }
-                }
-            }
-
-            if (landingY < floorY) {
-                player.landOn(landingY);
-                playerRect.y = player.getY();
-            }
-
-            // Ships can bump into the underside of a block without dying.
-            // Find the lowest block bottom the ship's top edge crossed this step.
-            if (player.getMode() == PlayerMode::Ship && !player.isFalling()) {
-                const float previousTop = previousBottom - playerRect.h;
-                const float currentTop = playerRect.y;
-                float ceilingY = -1.0f; // No ceiling hit yet (block bottoms are always >= 0).
-
-                for (const Block& block : blocks) {
-                    const Rect box = block.getHitbox(scrollX);
-                    const float boxBottom = box.y + box.h;
-
-                    const bool overlapsHorizontally = playerRect.x < box.x + box.w 
-                                                   && playerRect.x + playerRect.w > box.x;
-
-                    // Last step the ship was fully below the block; now its top is above the bottom.
-                    const bool crossedBottom = previousTop >= boxBottom && currentTop <= boxBottom;
-
-                    if (overlapsHorizontally && crossedBottom && boxBottom > ceilingY) {
-                        ceilingY = boxBottom;
-                    }
-                }
-
-                if (ceilingY >= 0.0f) {
-                    // Stop just under the block; the crash check below then sees no overlap.
-                    player.hitCeiling(ceilingY);
+                if (const auto landingY = findLandingY(playerRect, previousBottom, blocks, scrollX)) {
+                    player.landOn(*landingY);
                     playerRect.y = player.getY();
                 }
             }
 
-
-            // Bool to track if death happened
-            bool died = false;
-
-
-            // See if crash into block
-            for (const Block& block : blocks) {
-                const Rect box = block.getHitbox(scrollX);
-
-                const bool overlaps =
-                    playerRect.x < box.x + box.w &&
-                    playerRect.x + playerRect.w > box.x &&
-                    playerRect.y < box.y + box.h &&
-                    playerRect.y + playerRect.h > box.y;
-
-                if (overlaps) {
-                    died = true;
-                    break;
+            // Ships can bump into the underside of a block without dying.
+            if (player.getMode() == PlayerMode::Ship && !player.isFalling()) {
+                const float previousTop = previousBottom - playerRect.h;
+                if (const auto ceilingY = findCeilingY(playerRect, previousTop, blocks, scrollX)) {
+                    // Stop just under the block; the crash check below then sees no overlap.
+                    player.hitCeiling(*ceilingY);
+                    playerRect.y = player.getY();
                 }
             }
 
-            // for loop: const to not change objects, & to access without copying
-            for (const Spike& spike : spikes) {
-                if (died) break;
-                const Rect hitbox = spike.getHitbox(scrollX);
-                
-                // Set died to true
-                if (touchesOrOverlaps(playerRect, hitbox)) {
-                    died = true;
-                    break;
-                }
-            }
+            // Crashing into a block's side (or a cube into its underside) or touching a spike kills
+            const bool died = hitsBlock(playerRect, blocks, scrollX) ||
+                              hitsSpike(playerRect, spikes, scrollX);
 
             if (died) {
                 // Start the animation instead of restarting immediately.
