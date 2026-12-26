@@ -191,7 +191,7 @@ int main(int argc, char* argv[]) {
         const Rect rect = portal.getVisualRect(0.0f);
         lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
     }
-    const float finishX = lastObjectRight + 12.0f * blockSize;
+    const float finishX = lastObjectRight + 8.0f * blockSize;
     bool levelComplete = false;
 
     // Track whether the death animation is playing and its elapsed time.

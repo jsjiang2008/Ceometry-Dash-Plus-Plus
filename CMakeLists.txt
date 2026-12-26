@@ -52,6 +52,7 @@ add_library(ceometry_core STATIC
     src/core/Player.cpp
     src/core/Level.cpp
     src/core/Collision.cpp
+    src/core/Game.cpp
 )
 
 # Let the compiler look inside the include/ folder for #include statements.
