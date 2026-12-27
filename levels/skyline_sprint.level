@@ -1,9 +1,9 @@
-# Skyline Sprint: an original level that uses both modes (about 38 seconds).
+# Skyline Sprint: an original level that uses both modes (about 37 seconds).
 # Cube warm-up -> steps and platforms -> ship flight -> cube finish -> harder
 # jumps (two-tall towers and triple spikes) -> cool-down.
 # Each line: type column row width height, in grid cells. Row 0 rests on the floor.
 # Starts in cube mode (no start line). The last spike ends at column 380;
-# the finish flag follows twelve clear cells later, at column 392.
+# the finish flag follows eight clear cells later, at column 388.
 
 # 1. Cube warm-up: singles, then doubles, with plenty of space between them.
 spike 18 0 1 1

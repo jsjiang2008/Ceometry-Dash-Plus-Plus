@@ -17,8 +17,8 @@ PyTorch agent to play it.
   rate, with VSync (and a 60 FPS fallback cap).
 - **Text-based levels:** blocks, spikes and portals are described in plain
   files, so levels can be edited without recompiling.
-- **Tests and CI:** 19 GoogleTest tests cover player physics and level
-  loading, and GitHub Actions builds and tests every push.
+- **Tests and CI:** GoogleTest tests cover player physics, level loading,
+  collisions and whole attempts, and GitHub Actions builds and tests every push.
 - **No graphics in the game rules:** the core library is plain C++ with no SDL,
   so tests (and later a simulator and Python bindings) run without a window.
 
@@ -112,7 +112,7 @@ portal_ship 40 0 1 3
 portal_cube 100 0 1 3
 ```
 
-The finish flag is placed automatically 12 cells after the last object.
+The finish flag is placed automatically 8 cells after the last object.
 A mistake in a level file stops loading and prints the file name, line
 number and reason.
 

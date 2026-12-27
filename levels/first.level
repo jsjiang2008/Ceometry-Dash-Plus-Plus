@@ -2,7 +2,7 @@
 # Each line: type column row width height, measured in grid cells.
 # Row 0 rests on the floor. No portals, music, or ship mechanics required.
 # About one minute at the current normal speed. The last spike ends at 624;
-# the finish flag follows twelve clear cells later, at column 636.
+# the finish flag follows eight clear cells later, at column 632.
 
 # 1. Opening: establish a rhythm with singles, then introduce doubles.
 # The first obstacle leaves a short approach from the starting position.
