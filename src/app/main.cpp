@@ -5,10 +5,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
-#include <vector>
-#include "Collision.hpp"
 #include "Constants.hpp"
-#include "Player.hpp"
+#include "Game.hpp"
 #include "Level.hpp"
 #include "Rect.hpp"
 
@@ -90,10 +88,10 @@ static void drawPortal(SDL_Renderer* renderer, const Portal& portal,
 
 // Argument count, argument vector
 int main(int argc, char* argv[]) {
-    // Don't take more than two arguments because the game accepts 1 level
+    // Accept at most one level path. argc also counts the program's own name, so the limit is 2
     if (argc > 2 || (argc == 2 && std::string_view(argv[1]) == "--help")) {
-        // If the user wanted help, tell them the build command with optional level file in []
-        std::cout << "Usage: ceometry-dash [path/to/level.level]\n";
+        // If the user wanted help, tell them how to run the game, with the optional level file in []
+        std::cout << "Type the following command to run the game: ceometry-dash [path/to/level.level]\n";
         return argc > 2 ? 1 : 0;
     }
 
@@ -129,19 +127,9 @@ int main(int argc, char* argv[]) {
     // Match user's monitor refresh rate, if fail, go back to 60fps
     const bool vsyncOn = SDL_SetRenderVSync(renderer, 1);
 
-    // Create two rectangles, one for the floor (only drawn), one for the player
+    // The floor, only used for drawing (the rules use floorY from Constants.hpp)
     // The parameters are as follows {distance from left of screen, distance from top of screen, width, height}
-    // blockSize, floorY, playerX, scrollSpeed and the tick lengths come from Constants.hpp
     const SDL_FRect floorRect{0.0f, floorY, 800.0f, 100.0f};
-    Rect playerRect{playerX, floorY - blockSize, blockSize, blockSize};
-
-    // Create objects
-
-    // Player (its starting mode comes from the level file, loaded below)
-    Player player{playerRect.y, playerRect.h};
-
-    float scrollX = 0.0f;
-    Uint64 physicsStep = 0; // Physics steps since start of attempt
 
     // Load the chosen file, or the default level beside the executable.
     Level level;
@@ -165,37 +153,11 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // The level chooses the starting mode (cube unless it has "start ship").
-    // It is restored on restart; portals can change the mode during play.
-    const PlayerMode startingMode = level.getStartingMode();
-    player.setMode(startingMode);
+    // All the rules live in Game: movement, collisions, portals and the finish line.
+    // main() only handles the window, input, timing and drawing.
+    Game game{level};
 
-    const auto& spikes = level.getSpikes();
-    const auto& blocks = level.getBlocks();
-    const auto& portals = level.getPortals();
-
-    // Each portal can activate once per attempt, even if we stay inside its hitbox.
-    std::vector<bool> activatedPortals(portals.size(), false);
-
-    // Leave a clear runout after the last object, then finish the level.
-    float lastObjectRight = playerRect.x;
-    for (const Block& block : blocks) {
-        const Rect rect = block.getVisualRect(0.0f);
-        lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
-    }
-    for (const Spike& spike : spikes) {
-        const Rect rect = spike.getVisualRect(0.0f);
-        lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
-    }
-    for (const Portal& portal : portals) {
-        const Rect rect = portal.getVisualRect(0.0f);
-        lastObjectRight = std::max(lastObjectRight, rect.x + rect.w);
-    }
-    const float finishX = lastObjectRight + 8.0f * blockSize;
-    bool levelComplete = false;
-
-    // Track whether the death animation is playing and its elapsed time.
-    bool dying = false;
+    // The death animation plays while the game's status is Died.
     float deathTimer = 0.0f; // Seconds since the collision.
     constexpr float deathDuration = 0.4f; // Seconds before automatically restarting.
 
@@ -219,22 +181,9 @@ int main(int argc, char* argv[]) {
     // Use lambda instead of method to access 
     // local variables without passing them
     const auto restartLevel = [&]() {
-        player = Player{
-            floorY - playerRect.h,
-            playerRect.h
-        };
-        player.setMode(startingMode);
-        std::fill(activatedPortals.begin(), activatedPortals.end(), false);
-
-
-        // Reset stuff
-        playerRect.y = player.getY();
-        scrollX = 0.0f;
-        physicsStep = 0;
-        levelComplete = false;
+        game.reset();
 
         // Cancel any death animation when restarting, including with R.
-        dying = false;
         deathTimer = 0.0f;
 
         // Set window title to game name
@@ -279,7 +228,7 @@ int main(int argc, char* argv[]) {
         if (elapsed > 0.25) elapsed = 0.25;
 
         // Advance the death animation while physics and scrolling stay paused.
-        if (dying) {
+        if (game.getState().status == Status::Died) {
             accumulator = 0.0; // Keep the physics loop from running during the animation.
             deathTimer += static_cast<float>(elapsed);
 
@@ -287,7 +236,7 @@ int main(int argc, char* argv[]) {
             if (deathTimer >= deathDuration) {
                 restartLevel();
             }
-        } else if (levelComplete) {
+        } else if (game.getState().status == Status::Finished) {
             accumulator = 0.0;
         } else {
             accumulator += elapsed;
@@ -295,74 +244,28 @@ int main(int argc, char* argv[]) {
 
         // Update physics
         while (accumulator >= tickSeconds) {
-            // Remember previous surface
-            const float previousBottom = player.getY() + playerRect.h;
+            const Status status = game.step(jumpHeld);
 
-            // Move the player and detect landing first.
-            player.update(tickDt, floorY, jumpHeld);
-
-            // Compute the scroll from the step count (in double precision) so rounding errors can't build up
-            ++physicsStep;
-            scrollX = static_cast<float>(physicsStep * static_cast<double>(scrollSpeed) * tickSeconds);
-
-            // Use player position to check for collisions (see Collision.hpp)
-            playerRect.y = player.getY();
-
-            // Land on the highest block top crossed during this step, if any.
-            if (player.isFalling()) {
-                if (const auto landingY = findLandingY(playerRect, previousBottom, blocks, scrollX)) {
-                    player.landOn(*landingY);
-                    playerRect.y = player.getY();
-                }
-            }
-
-            // Ships can bump into the underside of a block without dying.
-            if (player.getMode() == PlayerMode::Ship && !player.isFalling()) {
-                const float previousTop = previousBottom - playerRect.h;
-                if (const auto ceilingY = findCeilingY(playerRect, previousTop, blocks, scrollX)) {
-                    // Stop just under the block; the crash check below then sees no overlap.
-                    player.hitCeiling(*ceilingY);
-                    playerRect.y = player.getY();
-                }
-            }
-
-            // Crashing into a block's side (or a cube into its underside) or touching a spike kills
-            const bool died = hitsBlock(playerRect, blocks, scrollX) ||
-                              hitsSpike(playerRect, spikes, scrollX);
-
-            if (died) {
+            if (status == Status::Died) {
                 // Start the animation instead of restarting immediately.
-                dying = true;
                 deathTimer = 0.0f;
                 accumulator = 0.0; // Discard unused physics time from this frame.
                 break; // Leave the physics loop; drawing below still runs.
             }
 
-            // Surviving contact with a portal changes mode without resetting momentum.
-            for (std::size_t i = 0; i < portals.size(); ++i) {
-                if (activatedPortals[i]) continue;
-
-                const Rect hitbox = portals[i].getHitbox(scrollX);
-                if (touchesOrOverlaps(playerRect, hitbox)) {
-                    player.setMode(portals[i].getTargetMode());
-                    activatedPortals[i] = true;
-                }
-            }
-
-            if (playerRect.x + scrollX >= finishX) {
-                levelComplete = true;
+            if (status == Status::Finished) {
                 accumulator = 0.0;
                 SDL_SetWindowTitle(window, "Level complete! Press R to restart");
                 break;
             }
 
-            // Jumping and ship thrust both happen inside player.update().
             accumulator -= tickSeconds;
         }
 
-
-        // Update rectangle position
-        playerRect.y = player.getY();
+        // Short names for what gets drawn this frame
+        const GameState& state = game.getState();
+        const Rect playerRect = game.getPlayerRect();
+        const float scrollX = state.scrollX;
 
         // Paint the background dark blue
         // Color values are red, green, blue, alpha
@@ -377,20 +280,21 @@ int main(int argc, char* argv[]) {
         SDL_RenderFillRect(renderer, &floorRect);
 
         // Draw spikes
-        for (const Spike& spike : spikes) {
+        for (const Spike& spike : level.getSpikes()) {
             drawSpike(renderer, spike, scrollX, showHitboxes);
         }
 
-        for (const Block& block : blocks) {
+        for (const Block& block : level.getBlocks()) {
             drawBlock(renderer, block, scrollX, showHitboxes);
         }
 
+        const auto& portals = level.getPortals();
         for (std::size_t i = 0; i < portals.size(); ++i) {
-            drawPortal(renderer, portals[i], scrollX, activatedPortals[i]);
+            drawPortal(renderer, portals[i], scrollX, state.portalUsed[i]);
         }
 
         // Green flag marks the end of the clear runout.
-        const SDL_FRect finishPole{finishX - scrollX, floorY - 160.0f, 4.0f, 160.0f};
+        const SDL_FRect finishPole{game.getFinishX() - scrollX, floorY - 160.0f, 4.0f, 160.0f};
         const SDL_FRect finishFlag{finishPole.x + finishPole.w, finishPole.y, 44.0f, 24.0f};
         SDL_SetRenderDrawColor(renderer, 60, 220, 120, 255);
         SDL_RenderFillRect(renderer, &finishPole);
@@ -400,7 +304,7 @@ int main(int argc, char* argv[]) {
         SDL_FRect drawRect = toSDL(playerRect);
         Uint8 alpha = 255;
 
-        if (dying) {
+        if (state.status == Status::Died) {
             // Animation progress: 0 is the start, 1 is the end; clamp keeps it in range.
             const float progress = std::clamp(
                 deathTimer / deathDuration, 0.0f, 1.0f
@@ -428,9 +332,9 @@ int main(int argc, char* argv[]) {
         // Both modes use a square for now, so show which controls are active.
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         SDL_RenderDebugText(renderer, 10.0f, 10.0f,
-                            player.getMode() == PlayerMode::Cube ? "Mode: CUBE" : "Mode: SHIP");
+                            state.player.getMode() == PlayerMode::Cube ? "Mode: CUBE" : "Mode: SHIP");
 
-        if (levelComplete) {
+        if (state.status == Status::Finished) {
             const SDL_FRect panel{180.0f, 210.0f, 440.0f, 120.0f};
             SDL_SetRenderDrawColor(renderer, 20, 25, 40, 255);
             SDL_RenderFillRect(renderer, &panel);
