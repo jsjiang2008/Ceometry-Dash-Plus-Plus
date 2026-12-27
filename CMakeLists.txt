@@ -65,10 +65,16 @@ target_include_directories(ceometry_core PUBLIC
 # or a Python module can use them without a window library.
 
 # --- The game ---------------------------------------------------------------
-# The game program: main.cpp plus the rules library, and SDL for the window,
-# input and drawing. Only the game links SDL.
+# The game program: main.cpp (window, input, timing) and Renderer.cpp (drawing)
+# plus the rules library and SDL. Only the game links SDL.
 add_executable(ceometry-dash
     src/app/main.cpp
+    src/render/Renderer.cpp
+)
+
+# Lets main.cpp write #include "render/Renderer.hpp".
+target_include_directories(ceometry-dash PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 target_link_libraries(ceometry-dash PRIVATE ceometry_core SDL3::SDL3)
 

@@ -28,7 +28,7 @@ PyTorch agent to play it.
 |---|---|
 | Space or Up | Jump (cube) / fly up (ship). Hold to keep jumping. |
 | R | Restart the attempt |
-| H | Show or hide hitboxes |
+| H | Show or hide hitboxes. Green is a block (safe to land on, but hitting the side kills you); red is a spike (any touch kills you). |
 
 Reach the green flag at the end of the level to win. Touching a spike, or
 the side of a block, restarts the attempt.
@@ -60,7 +60,7 @@ ctest --test-dir build --output-on-failure
 | `levels/first.level` | Short cube level: single and double spikes, steps |
 | `levels/ship_test.level` | Ship practice: floor and ceiling pillars |
 | `levels/portal_test.level` | Cube → ship → cube portal test area |
-| `levels/skyline_sprint.level` | About 38 seconds, both modes, ends with two-tall towers and triple spikes |
+| `levels/skyline_sprint.level` | About 37 seconds, both modes, ends with two-tall towers and triple spikes |
 
 ## Architecture
 
@@ -71,9 +71,10 @@ ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no
                       └──► Python module    planned: environment for RL training
 ```
 
-- `include/`, `src/core/`: the game rules (`Player`, `Level`, `Block`,
-  `Spike`, `Portal`, `Rect`). Built as the `ceometry_core` static library.
-- `src/app/main.cpp`: the SDL game: window, input, game loop, drawing.
+- `include/`, `src/core/`: the game rules (`Game`, `GameState`,
+  `Player`, `Level`, collisions). Built as the `ceometry_core` static library.
+- `src/app/main.cpp`: the SDL game: window, input, game loop.
+- `src/render/`: `Renderer`, which draws the game and never changes it.
 - `tests/`: GoogleTest tests, run with CTest.
 - `levels/`: level files, copied next to the executable on every build.
 - `.github/workflows/ci.yml`: builds and tests on every push and pull request.
