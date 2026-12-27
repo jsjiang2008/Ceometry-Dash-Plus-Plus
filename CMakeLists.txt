@@ -124,6 +124,7 @@ add_executable(ceometry-tests
     tests/PlayerTests.cpp
     tests/LevelTests.cpp
     tests/CollisionTests.cpp
+    tests/GameTests.cpp
 )
 target_link_libraries(ceometry-tests PRIVATE ceometry_core GTest::gtest_main)
 target_compile_options(ceometry-tests PRIVATE
