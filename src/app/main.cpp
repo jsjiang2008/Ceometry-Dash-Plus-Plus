@@ -164,6 +164,10 @@ int main(int argc, char* argv[]) {
     // Red hitbox outlines are a debugging aid; H toggles them.
     bool showHitboxes = false;
     
+    // True when jump was pressed and released between the same two frames.
+    // Checking which keys are down once per frame would miss a tap that quick.
+    bool jumpTapped = false;
+
     // Run the program and get events that happen
     bool running = true;
     SDL_Event event;
@@ -185,6 +189,9 @@ int main(int argc, char* argv[]) {
 
         // Cancel any death animation when restarting, including with R.
         deathTimer = 0.0f;
+
+        // Forget old taps so the new attempt doesn't start with a jump.
+        jumpTapped = false;
 
         // Set window title to game name
         SDL_SetWindowTitle(window, "Ceometry Dash++");
@@ -209,6 +216,11 @@ int main(int argc, char* argv[]) {
                         event.key.key == SDLK_H && !event.key.repeat) {
                 // If 'H' is pressed show or hide hitboxes
                 showHitboxes = !showHitboxes;
+            } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
+                        (event.key.scancode == SDL_SCANCODE_SPACE ||
+                         event.key.scancode == SDL_SCANCODE_UP)) {
+                // Might be a quick tap; checked below, once all events are read
+                jumpTapped = true;
             }
         }
 
@@ -218,6 +230,9 @@ int main(int argc, char* argv[]) {
         // Check for if input is held down.
         const bool* keys = SDL_GetKeyboardState(nullptr);
         const bool jumpHeld = keys[SDL_SCANCODE_SPACE] || keys[SDL_SCANCODE_UP];
+
+        // Still held, so it's a normal press and not a quick tap.
+        if (jumpHeld) jumpTapped = false;
 
         // Calculate how much time physics needs to advance
         Uint64 currentTime = SDL_GetTicksNS();
@@ -244,7 +259,8 @@ int main(int argc, char* argv[]) {
 
         // Update physics
         while (accumulator >= tickSeconds) {
-            const Status status = game.step(jumpHeld);
+            const Status status = game.step(jumpHeld || jumpTapped);
+            jumpTapped = false; // A quick tap counts for one step only
 
             if (status == Status::Died) {
                 // Start the animation instead of restarting immediately.
