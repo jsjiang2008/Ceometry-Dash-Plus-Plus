@@ -21,3 +21,6 @@ __pycache__/
 
 # Generated models
 models/
+
+# Replays saved by the game
+/replays/

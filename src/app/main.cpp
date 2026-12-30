@@ -3,11 +3,36 @@
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include "Constants.hpp"
 #include "Game.hpp"
 #include "Level.hpp"
+#include "Replay.hpp"
 #include "render/Renderer.hpp"
+
+// Save a replay into the replays/ folder and return the new file's path.
+// Files are numbered (first-1.replay, first-2.replay, ...) so that saving
+// never overwrites an older replay.
+static std::filesystem::path saveReplay(const Replay& replay,
+                                        const std::filesystem::path& levelPath) {
+    const std::filesystem::path folder = "replays";
+    std::filesystem::create_directories(folder);
+
+    // stem() is the file name without its folder or ending: "first"
+    const std::string levelName = levelPath.stem().string();
+
+    // Use the first number that isn't taken yet
+    int number = 1;
+    std::filesystem::path path;
+    do {
+        path = folder / (levelName + "-" + std::to_string(number) + ".replay");
+        ++number;
+    } while (std::filesystem::exists(path));
+
+    replay.saveToFile(path);
+    return path;
+}
 
 // Argument count, argument vector
 int main(int argc, char* argv[]) {
@@ -55,8 +80,8 @@ int main(int argc, char* argv[]) {
 
     // Load the chosen file, or the default level beside the executable.
     Level level;
+    std::filesystem::path levelPath;
     try {
-        std::filesystem::path levelPath;
         if (argc == 2) {
             levelPath = argv[1];
         } else {
@@ -78,6 +103,11 @@ int main(int argc, char* argv[]) {
     // All the rules live in Game: movement, collisions, portals and the finish line.
     // main() only handles the window, input and timing.
     Game game{level};
+
+    // Every attempt is recorded. When one ends, it moves to lastAttempt, so S can
+    // still save it after the next attempt has started.
+    Replay recording;
+    Replay lastAttempt;
 
     // The death animation plays while the game's status is Died.
     float deathTimer = 0.0f; // Seconds since the collision.
@@ -108,6 +138,7 @@ int main(int argc, char* argv[]) {
     // local variables without passing them
     const auto restartLevel = [&]() {
         game.reset();
+        recording.clear();
 
         // Cancel any death animation when restarting, including with R.
         deathTimer = 0.0f;
@@ -120,6 +151,25 @@ int main(int argc, char* argv[]) {
 
         accumulator = 0.0;
         previousTime = SDL_GetTicksNS();
+    };
+
+    // Save the last attempt that ended, and say how it went in the terminal
+    // and the window title.
+    const auto saveLastAttempt = [&]() {
+        std::string message;
+        if (lastAttempt.getTickCount() == 0) {
+            message = "No new attempt to save yet";
+        } else {
+            try {
+                message = "Saved " + saveReplay(lastAttempt, levelPath).string();
+                lastAttempt.clear(); // Pressing S again won't save a second copy
+            } catch (const std::exception& error) {
+                // A failed save shouldn't close the game
+                message = std::string("Could not save replay: ") + error.what();
+            }
+        }
+        std::cout << message << std::endl;
+        SDL_SetWindowTitle(window, message.c_str());
     };
 
     while (running) {
@@ -138,6 +188,10 @@ int main(int argc, char* argv[]) {
                         event.key.key == SDLK_H && !event.key.repeat) {
                 // If 'H' is pressed show or hide hitboxes
                 showHitboxes = !showHitboxes;
+            } else if (event.type == SDL_EVENT_KEY_DOWN &&
+                        event.key.key == SDLK_S && !event.key.repeat) {
+                // If 'S' is pressed save the last attempt that ended
+                saveLastAttempt();
             } else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat &&
                         (event.key.scancode == SDL_SCANCODE_SPACE ||
                          event.key.scancode == SDL_SCANCODE_UP)) {
@@ -181,8 +235,18 @@ int main(int argc, char* argv[]) {
 
         // Update physics
         while (accumulator >= tickSeconds) {
-            const Status status = game.step(jumpHeld || jumpTapped);
+            // Record whether jump is held on this tick
+            const bool jumpInput = jumpHeld || jumpTapped;
+            recording.record(jumpInput);
+
+            // Calculate jump on current tick
+            const Status status = game.step(jumpInput);
             jumpTapped = false; // A quick tap counts for one step only
+
+            // The attempt just ended, so keep its recording for S
+            if (status != Status::Playing) {
+                lastAttempt = recording;
+            }
 
             if (status == Status::Died) {
                 // Start the animation instead of restarting immediately.
@@ -193,7 +257,7 @@ int main(int argc, char* argv[]) {
 
             if (status == Status::Finished) {
                 accumulator = 0.0;
-                SDL_SetWindowTitle(window, "Level complete! Press R to restart");
+                SDL_SetWindowTitle(window, "Level complete! Press R to restart, S to save a replay");
                 break;
             }
 

@@ -29,6 +29,7 @@ PyTorch agent to play it.
 | Space or Up | Jump (cube) / fly up (ship). Hold to keep jumping. |
 | R | Restart the attempt |
 | H | Show or hide hitboxes. Green is a block (safe to land on, but hitting the side kills you); red is a spike (any touch kills you). |
+| S | Save a replay of the last attempt that ended (by dying or finishing) to `replays/` |
 
 Reach the green flag at the end of the level to win. Touching a spike, or
 the side of a block, restarts the attempt.
