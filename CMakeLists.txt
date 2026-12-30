@@ -79,12 +79,19 @@ target_include_directories(ceometry-dash PRIVATE
 )
 target_link_libraries(ceometry-dash PRIVATE ceometry_core SDL3::SDL3)
 
+# --- The simulator ----------------------------------------------------------
+# Plays replays with no window. It only links the rules library, not SDL.
+add_executable(ceometry-sim
+    src/app/sim.cpp
+)
+target_link_libraries(ceometry-sim PRIVATE ceometry_core)
+
 # Turn on compiler warnings so it points out likely mistakes.
 # If compiler is...
 #   GCC/Clang: -Wall -Wextra -Wpedantic   (common + extra + strict-standard warnings)
 #   MSVC (Visual Studio's compiler): /W4  (its high warning level)
 # PRIVATE means these flags apply only to that target, not to anything using it.
-foreach(target IN ITEMS ceometry_core ceometry-dash)
+foreach(target IN ITEMS ceometry_core ceometry-dash ceometry-sim)
     target_compile_options(${target} PRIVATE
         $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra -Wpedantic>
         $<$<CXX_COMPILER_ID:MSVC>:/W4>

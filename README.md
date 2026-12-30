@@ -48,6 +48,13 @@ cmake --build build -j 4
 ./build/ceometry-dash levels/skyline_sprint.level      # or pick a level
 ```
 
+Both programs have a `--help` option that prints how to run them:
+
+```bash
+./build/ceometry-dash --help
+./build/ceometry-sim --help
+```
+
 Builds default to Release (optimized). Run the tests with:
 
 ```bash
@@ -68,13 +75,14 @@ ctest --test-dir build --output-on-failure
 ```
                       ┌──► ceometry-dash    SDL window, a human plays
 ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no window
-(game rules, no SDL)  ├──► ceometry-sim     planned: headless replay runner
+(game rules, no SDL)  ├──► ceometry-sim     plays replays, no window
                       └──► Python module    planned: environment for RL training
 ```
 
 - `include/`, `src/core/`: the game rules (`Game`, `GameState`,
   `Player`, `Level`, `Replay`, collisions). Built as the `ceometry_core` static library.
 - `src/app/main.cpp`: the SDL game: window, input, game loop.
+- `src/app/sim.cpp`: `ceometry-sim`, which plays a replay without a window.
 - `src/render/`: `Renderer`, which draws the game and never changes it.
 - `tests/`: GoogleTest tests, run with CTest.
 - `levels/`: level files, copied next to the executable on every build.
@@ -138,6 +146,27 @@ ticks 1500
 Positions aren't stored, because the same inputs on the same level always give
 the same run. The file doesn't name its level, so play it back on the level it
 was recorded on.
+
+### Playing a replay with `ceometry-sim`
+
+`ceometry-sim` plays a replay without opening a window and prints how it ended.
+It's built together with the game. To use it:
+
+1. Play the game and press S after an attempt ends. The replay is saved in
+   `replays/`.
+2. Run `ceometry-sim` with the level first, then the replay:
+
+   ```bash
+   ./build/ceometry-sim path/to/level-name.level path/to/replay-number.replay
+   ```
+
+Here's an example:
+
+```bash
+./build/ceometry-sim levels/first.level replays/first-1.replay
+# Console output: 
+# Died at tick 683 (2.84583 seconds)
+```
 
 ## Roadmap
 
