@@ -72,7 +72,7 @@ ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no
 ```
 
 - `include/`, `src/core/`: the game rules (`Game`, `GameState`,
-  `Player`, `Level`, collisions). Built as the `ceometry_core` static library.
+  `Player`, `Level`, `Replay`, collisions). Built as the `ceometry_core` static library.
 - `src/app/main.cpp`: the SDL game: window, input, game loop.
 - `src/render/`: `Renderer`, which draws the game and never changes it.
 - `tests/`: GoogleTest tests, run with CTest.
@@ -116,6 +116,27 @@ portal_cube 100 0 1 3
 The finish flag is placed automatically 8 cells after the last object.
 A mistake in a level file stops loading and prints the file name, line
 number and reason.
+
+## Replay format
+
+A replay is a text file that lists when jump was held during one attempt.
+Time is counted in physics ticks (240 per second):
+
+```text
+ceometry-replay v1
+ticks 1500
+230 15
+480 3
+```
+
+- The first line is the file type and format version.
+- `ticks` is the length of the attempt.
+- Each line after that is one jump press: the tick it started on, then how many
+  ticks it was held. `230 15` means held from tick 230, for 15 ticks.
+
+Positions aren't stored, because the same inputs on the same level always give
+the same run. The file doesn't name its level, so play it back on the level it
+was recorded on.
 
 ## Roadmap
 

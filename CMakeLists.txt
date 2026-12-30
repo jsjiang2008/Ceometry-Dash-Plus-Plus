@@ -53,6 +53,7 @@ add_library(ceometry_core STATIC
     src/core/Level.cpp
     src/core/Collision.cpp
     src/core/Game.cpp
+    src/core/Replay.cpp
 )
 
 # Let the compiler look inside the include/ folder for #include statements.
@@ -131,6 +132,7 @@ add_executable(ceometry-tests
     tests/LevelTests.cpp
     tests/CollisionTests.cpp
     tests/GameTests.cpp
+    tests/ReplayTests.cpp
 )
 target_link_libraries(ceometry-tests PRIVATE ceometry_core GTest::gtest_main)
 target_compile_options(ceometry-tests PRIVATE
