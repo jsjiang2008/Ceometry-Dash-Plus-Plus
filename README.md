@@ -18,7 +18,7 @@ PyTorch agent to play it.
 - **Text-based levels:** blocks, spikes and portals are described in plain
   files, so levels can be edited without recompiling.
 - **Tests and CI:** GoogleTest tests cover player physics, level loading,
-  collisions and whole attempts, and GitHub Actions builds and tests every push.
+  collisions, whole attempts and real recorded runs, and GitHub Actions builds and tests every push.
 - **No graphics in the game rules:** the core library is plain C++ with no SDL,
   so tests (and later a simulator and Python bindings) run without a window.
 
@@ -168,11 +168,21 @@ Here's an example:
 # Died at tick 683 (2.84583 seconds)
 ```
 
+Add `--bench` to also measure how fast the game rules run. It plays the replay
+over and over for about 2 seconds, on one CPU thread:
+
+```bash
+./build/ceometry-sim --bench tests/data/skyline_sprint.level tests/data/skyline_sprint_win.replay
+# Console output (Intel i7-11800H laptop):
+# Finished at tick 8880 (37 seconds)
+# Speed: 15.9291 million ticks per second (66371x real time, one thread)
+```
+
 ## Roadmap
 
 - [x] **Phase 0: playable prototype:** cube and ship, portals, level files
 - [x] **Phase 1: engineering basics:** tests, CI, game rules separated from SDL
-- [ ] **Phase 2: headless simulation:** deterministic `step(state, action)`,
+- [x] **Phase 2: headless simulation:** deterministic `step(state, action)`,
       replay files, a `ceometry-sim` runner
 - [ ] **Phase 3: Python environment:** pybind11 bindings with a Gym-style API
 - [ ] **Phase 4: first agent:** PPO in PyTorch on the CPU

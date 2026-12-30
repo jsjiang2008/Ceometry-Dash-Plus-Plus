@@ -1,0 +1,82 @@
+# Skyline Sprint: an original level that uses both modes (about 37 seconds).
+# Cube warm-up -> steps and platforms -> ship flight -> cube finish -> harder
+# jumps (two-tall towers and triple spikes) -> cool-down.
+# Each line: type column row width height, in grid cells. Row 0 rests on the floor.
+# Starts in cube mode (no start line). The last spike ends at column 380;
+# the finish flag follows eight clear cells later, at column 388.
+
+# 1. Cube warm-up: singles, then doubles, with plenty of space between them.
+spike 18 0 1 1
+spike 30 0 1 1
+spike 42 0 1 1
+spike 43 0 1 1
+spike 56 0 1 1
+spike 57 0 1 1
+
+# 2. Steps: up one cell, up another, then walk back down.
+block 70 0 8 1
+block 78 0 8 2
+block 86 0 6 1
+spike 100 0 1 1
+
+# A spike on a platform, seven clear cells from its leading edge.
+block 112 0 12 1
+spike 119 1 1 1
+spike 136 0 1 1
+spike 137 0 1 1
+
+# 3. Ship section. The cube runs into the ship portal on the floor.
+portal_ship 150 0 1 3
+
+# Roof over the flight section: its underside is at row 10. The ship can slide along it.
+block 150 10 108 2.5
+
+# Alternate: over a floor pillar, then under a ceiling pillar.
+block 170 0 3 5
+block 186 5 3 5
+block 202 0 3 5
+block 218 5 3 5
+
+# A doorway: fly through the gap between rows 3 and 7.
+block 234 0 3 3
+block 234 7 3 3
+
+# Floor spikes: stay airborne until the cube portal.
+spike 244 0 1 1
+spike 245 0 1 1
+spike 246 0 1 1
+spike 247 0 1 1
+
+# Full-height cube portal: catches the ship at any height under the roof.
+portal_cube 254 0 1 10
+
+# 4. Cube finish. The cube falls to the floor after the portal.
+spike 272 0 1 1
+spike 273 0 1 1
+
+# 5. Harder jumps.
+# Two blocks stacked into a narrow tower: jump onto it straight from the floor.
+# Jump about two cells before it; too early or too late hits its side.
+block 288 0 1 1
+block 288 1 1 1
+
+# A wider block two cells tall, then drop back to the floor.
+block 300 0 3 2
+
+# Triple spike: the tightest jump in the level. Jump as late as you dare.
+spike 314 0 1 1
+spike 315 0 1 1
+spike 316 0 1 1
+
+# Combo: land on a tower, drop off, then clear another triple.
+block 330 0 1 1
+block 330 1 1 1
+spike 340 0 1 1
+spike 341 0 1 1
+spike 342 0 1 1
+
+# 6. Cool-down: one last spike on a platform, then a final double.
+block 356 0 10 1
+spike 363 1 1 1
+spike 378 0 1 1
+spike 379 0 1 1

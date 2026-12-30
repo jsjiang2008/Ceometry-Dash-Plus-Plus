@@ -179,3 +179,42 @@ TEST(ReplayPlayback, RepeatsTheSameRun) {
     EXPECT_EQ(again.getState().status, Status::Finished);
     EXPECT_EQ(again.getState().tick, original.getState().tick);
 }
+
+// --- Real recorded runs ---------------------------------------------------
+
+namespace {
+
+// Play a saved run from tests/data/ and check that it goes the way it did
+// when it was recorded. The average height (y, in pixels) catches small physics
+// changes that make the player move differently but still reach the same ending.
+void expectSameRun(const std::string& replayName, Status ending, double averageY) {
+    // CMake fills in TEST_DATA_DIR with the full path to tests/data/
+    const std::filesystem::path folder = TEST_DATA_DIR;
+    const Level level = Level::loadFromFile(folder / "skyline_sprint.level", blockSize, floorY);
+    const Replay replay = Replay::loadFromFile(folder / replayName);
+
+    Game game{level};
+    double totalY = 0.0;
+    while (game.getState().status == Status::Playing &&
+           game.getState().tick < replay.getTickCount()) {
+        game.step(replay.jumpHeldAt(game.getState().tick));
+        totalY += game.getState().player.getY();
+    }
+    EXPECT_EQ(game.getState().status, ending);
+    EXPECT_EQ(game.getState().tick, replay.getTickCount());
+    EXPECT_NEAR(totalY / static_cast<double>(game.getState().tick), averageY, 0.01);
+}
+
+}  // namespace
+
+// A real winning run through a whole level, as both cube and ship. If this
+// fails after a change, the game plays differently than it did before. If you
+// changed the physics on purpose, record new runs and update the numbers.
+TEST(RecordedRun, WinningRunStillFinishes) {
+    expectSameRun("skyline_sprint_win.replay", Status::Finished, 372.796);
+}
+
+// A real run that died partway. It should still die at the same moment.
+TEST(RecordedRun, LosingRunStillDiesOnTheSameTick) {
+    expectSameRun("skyline_sprint_death.replay", Status::Died, 420.176);
+}

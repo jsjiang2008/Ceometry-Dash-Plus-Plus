@@ -147,7 +147,20 @@ target_compile_options(ceometry-tests PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
 )
 
+# Tell the tests where tests/data/ is (a recorded level and its replays), so
+# they work no matter which folder they're run from.
+target_compile_definitions(ceometry-tests PRIVATE
+    TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+)
+
 # Find every TEST(...) in the test program and register it with CTest,
 # so ctest lists and reports each test separately.
 include(GoogleTest)
 gtest_discover_tests(ceometry-tests)
+
+# Also run the real ceometry-sim program once. The test passes if it returns 0.
+add_test(NAME Simulator.PlaysARecordedRun
+    COMMAND ceometry-sim
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/skyline_sprint.level"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/skyline_sprint_win.replay"
+)
