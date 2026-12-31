@@ -36,13 +36,14 @@ the side of a block, restarts the attempt.
 
 ## Build and run
 
-Requires CMake 3.21+ and a C++20 compiler. SDL3 and GoogleTest are
-downloaded automatically during the first configure, so nothing else needs
-installing (on Linux, SDL needs X11 or Wayland development headers, e.g.
-`sudo apt install libx11-dev libxext-dev`).
+Requires CMake 3.21+ and a C++20 compiler. SDL3, GoogleTest and pybind11 are
+downloaded automatically during the first configure. On Linux, SDL needs X11 or
+Wayland development headers and the Python module needs Python's, e.g.
+`sudo apt install libx11-dev libxext-dev python3-dev`. If you only want the game,
+add `-DCEOMETRY_PYTHON=OFF` after the first command to skip the Python module.
 
 ```bash
-cmake -S . -B build
+cmake -S . -B build                                    # add -DCEOMETRY_PYTHON=OFF to skip Python
 cmake --build build -j 4
 ./build/ceometry-dash                                  # plays levels/first.level
 ./build/ceometry-dash levels/skyline_sprint.level      # or pick a level
@@ -61,6 +62,29 @@ Builds default to Release (optimized). Run the tests with:
 ctest --test-dir build --output-on-failure
 ```
 
+### Using it from Python
+
+The build also makes a Python module called `ceometry`. `PYTHONPATH=build` tells
+Python where to find it:
+
+```bash
+PYTHONPATH=build python3 python/play_replay.py tests/data/skyline_sprint.level tests/data/skyline_sprint_win.replay
+# Console output:
+# FINISHED at tick 8880 (37.00 seconds)
+```
+
+In your own code, it looks like this:
+
+```python
+import ceometry
+
+level = ceometry.Level("levels/first.level")
+game = ceometry.Game(level)
+while game.status == ceometry.Status.PLAYING:
+    game.step(False)                # one tick, without holding jump
+print(game.status, game.tick)       # Status.DIED 360
+```
+
 ### Levels
 
 | File | What it is |
@@ -76,7 +100,7 @@ ctest --test-dir build --output-on-failure
                       ┌──► ceometry-dash    SDL window, a human plays
 ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no window
 (game rules, no SDL)  ├──► ceometry-sim     plays replays, no window
-                      └──► Python module    planned: environment for RL training
+                      └──► Python module    runs the rules from Python, for RL training
 ```
 
 - `include/`, `src/core/`: the game rules (`Game`, `GameState`,
@@ -84,6 +108,7 @@ ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no
 - `src/app/main.cpp`: the SDL game: window, input, game loop.
 - `src/app/sim.cpp`: `ceometry-sim`, which plays a replay without a window.
 - `src/render/`: `Renderer`, which draws the game and never changes it.
+- `python/`: the pybind11 bindings, and a script that plays a replay.
 - `tests/`: GoogleTest tests, run with CTest.
 - `levels/`: level files, copied next to the executable on every build.
 - `.github/workflows/ci.yml`: builds and tests on every push and pull request.

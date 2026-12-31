@@ -56,6 +56,15 @@ add_library(ceometry_core STATIC
     src/core/Replay.cpp
 )
 
+# Python loads its modules while it's already running, so the code has to work
+# wherever it lands in memory. The first setting makes the library ready for
+# that. The second keeps it fast: it promises that no other program will replace
+# these functions, so the compiler can still optimize calls between them.
+set_target_properties(ceometry_core PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+    CXX_VISIBILITY_PRESET hidden
+)
+
 # Let the compiler look inside the include/ folder for #include statements.
 # PUBLIC means anything that links ceometry_core gets this setting too.
 target_include_directories(ceometry_core PUBLIC
@@ -164,3 +173,43 @@ add_test(NAME Simulator.PlaysARecordedRun
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/skyline_sprint.level"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/skyline_sprint_win.replay"
 )
+
+# --- Python module ----------------------------------------------------------
+# Builds the "ceometry" module, so Python can run the game rules. If you only
+# want the game, turn this off with: cmake -S . -B build -DCEOMETRY_PYTHON=OFF
+option(CEOMETRY_PYTHON "Build the Python module" ON)
+
+if(CEOMETRY_PYTHON)
+    # Find Python and the headers needed to write modules for it.
+    # (On Ubuntu the headers come from: sudo apt install python3-dev)
+    find_package(Python 3.9 REQUIRED COMPONENTS Interpreter Development.Module)
+
+    # pybind11 connects C++ and Python.
+    FetchContent_Declare(
+        pybind11                                               # the name we give it
+        GIT_REPOSITORY https://github.com/pybind/pybind11.git  # where to download it from
+        GIT_TAG v3.0.4                                         # which version
+        GIT_SHALLOW TRUE                                       # skip the old history, so it's a smaller download
+    )
+    FetchContent_MakeAvailable(pybind11)                       # download it now and make it usable here
+
+    # Creates build/ceometry.<python version>.so, which "import ceometry" loads.
+    pybind11_add_module(ceometry python/bindings.cpp)      # turn bindings.cpp into a Python module
+    target_link_libraries(ceometry PRIVATE ceometry_core)  # join in the game rules
+    target_compile_options(ceometry PRIVATE                # turn on compiler warnings
+        $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra>      # if the compiler is GCC or Clang
+        $<$<CXX_COMPILER_ID:MSVC>:/W4>                     # if it's Microsoft's compiler
+    )
+
+    # Play the recorded win from Python too. PYTHONPATH tells Python which
+    # folder to find the module in.
+    add_test(NAME Python.PlaysARecordedRun                                      # add a test with this name to ctest
+        COMMAND Python::Interpreter                                             # run python3 with:
+            "${CMAKE_CURRENT_SOURCE_DIR}/python/play_replay.py"                 # the script
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/skyline_sprint.level"       # the level
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/skyline_sprint_win.replay"  # the replay
+    )
+    set_tests_properties(Python.PlaysARecordedRun PROPERTIES                    # change settings for that test
+        ENVIRONMENT "PYTHONPATH=$<TARGET_FILE_DIR:ceometry>"                    # look for the module in the build folder
+    )
+endif()

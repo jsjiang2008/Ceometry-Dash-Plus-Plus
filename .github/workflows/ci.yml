@@ -29,17 +29,18 @@ jobs:
       #   libx11-dev, libxext-dev  X11 window libraries. SDL refuses to build
       #                            on Linux without X11 or Wayland, so it can
       #                            open a game window.
+      #   python3-dev              headers for building the Python module
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ninja-build libx11-dev libxext-dev
+          sudo apt-get install -y ninja-build libx11-dev libxext-dev python3-dev
 
       # Same commands you run locally. -G Ninja picks Ninja as the build tool.
-      # This also downloads SDL3 and GoogleTest, which takes a minute or two.
+      # This also downloads SDL3, GoogleTest and pybind11, which takes a minute or two.
       - name: Configure
         run: cmake -S . -B build -G Ninja
 
-      # Build everything: the game and the tests. If the game stops
+      # Build everything: the game, the tests and the Python module. If the game stops
       # compiling, CI fails here even if all tests would pass.
       - name: Build
         run: cmake --build build -j 4
