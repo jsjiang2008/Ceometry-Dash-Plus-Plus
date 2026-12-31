@@ -34,6 +34,10 @@ public:
         return state;
     }
 
+    const Level& getLevel() const {
+        return level;
+    }
+
     float getFinishX() const {
         return finishX;
     }

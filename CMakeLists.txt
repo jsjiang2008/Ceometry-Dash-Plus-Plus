@@ -54,6 +54,7 @@ add_library(ceometry_core STATIC
     src/core/Collision.cpp
     src/core/Game.cpp
     src/core/Replay.cpp
+    src/core/Observation.cpp
 )
 
 # Python loads its modules while it's already running, so the code has to work

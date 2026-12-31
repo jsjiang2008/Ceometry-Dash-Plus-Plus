@@ -37,6 +37,14 @@ public:
     float getY() const {
         return yPosition; 
     }
+    // Pixels per second. Negative is up, because y grows downward.
+    float getVelocityY() const {
+        return yVelocity;
+    }
+    // True while standing on the floor or a block.
+    bool isGrounded() const {
+        return grounded;
+    }
     void landOn(float surfaceY);
     // Ships only: stop moving up and rest just below a block's bottom edge
     void hitCeiling(float ceilingY);
