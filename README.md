@@ -104,7 +104,7 @@ ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no
 ```
 
 - `include/`, `src/core/`: the game rules (`Game`, `GameState`,
-  `Player`, `Level`, `Replay`, collisions). Built as the `ceometry_core` static library.
+  `Player`, `Level`, `Replay`, `Observation`, collisions). Built as the `ceometry_core` static library.
 - `src/app/main.cpp`: the SDL game: window, input, game loop.
 - `src/app/sim.cpp`: `ceometry-sim`, which plays a replay without a window.
 - `src/render/`: `Renderer`, which draws the game and never changes it.
@@ -112,6 +112,17 @@ ceometry_core  ───────┼──► ceometry-tests   GoogleTest, no
 - `tests/`: GoogleTest tests, run with CTest.
 - `levels/`: level files, copied next to the executable on every build.
 - `.github/workflows/ci.yml`: builds and tests on every push and pull request.
+
+## What the AI sees
+
+`observe()` turns the game into a fixed list of 68 numbers, all from -1 to 1:
+
+- **Player (4):** height, vertical speed, on the ground or not, cube or ship
+- **Each of the next 8 objects (8 each):** type (block, spike, cube portal or ship
+  portal), where it starts and ends, how high it is and how tall it is
+
+The full order and scaling are explained in `include/Observation.hpp`. From
+Python, call `game.observe()`.
 
 ## Level format
 

@@ -6,6 +6,7 @@
 //   game = ceometry.Game(level)
 //   game.step(True)      # one tick, holding jump
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>             // Turns a C++ list of numbers into a Python list
 #include <pybind11/stl/filesystem.h>  // Lets Python pass a file path as text
 
 #include <filesystem>
@@ -13,6 +14,7 @@
 #include "Constants.hpp"
 #include "Game.hpp"
 #include "Level.hpp"
+#include "Observation.hpp"
 #include "Replay.hpp"
 
 namespace py = pybind11;
@@ -22,7 +24,9 @@ namespace py = pybind11;
 // broken level file, turns into a Python RuntimeError by itself.
 PYBIND11_MODULE(ceometry, module) {
     module.doc() = "The Ceometry Dash++ game rules, without a window.";
+    // Constants
     module.attr("TICKS_PER_SECOND") = ticksPerSecond;
+    module.attr("OBSERVATION_SIZE") = observationSize;
 
     // Make C++ enums usable in Python
     py::enum_<Status>(module, "Status")
@@ -66,6 +70,8 @@ PYBIND11_MODULE(ceometry, module) {
         .def_property_readonly("mode", [](const Game& game) {
             return game.getState().player.getMode();
         })
+        .def("observe", &observe,
+             "What the AI sees: a list of OBSERVATION_SIZE numbers from -1 to 1.")
         .def_property_readonly("finish_x", &Game::getFinishX);
 
     py::class_<Replay>(module, "Replay")

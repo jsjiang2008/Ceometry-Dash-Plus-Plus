@@ -8,6 +8,17 @@
 
 namespace {
 
+// What counts as 1 after scaling (explained in Observation.hpp).
+constexpr float farDistance = 20.0f * blockSize;
+constexpr float fullHeight = floorY;  // The top of the screen is y = 0
+constexpr float fullSpeed = 1080.0f;
+
+// Scale a number to between -1 and 1. "full" is the value that counts as 1,
+// and anything bigger is cut off.
+float scale(float value, float full) {
+    return std::clamp(value / full, -1.0f, 1.0f);
+}
+
 // The order matches the four type numbers in Observation.hpp.
 enum class ObjectType {
     Block,
@@ -82,21 +93,21 @@ Observation observe(const Game& game) {
     //   1  vertical speed (positive = going up)
     //   2  1 if standing on something, otherwise 0
     //   3  1 if ship, 0 if cube
-    values[0] = heightAboveFloor(playerRect);
-    values[1] = -player.getVelocityY();  // Flipped, so going up is positive
+    values[0] = scale(heightAboveFloor(playerRect), fullHeight);
+    values[1] = scale(-player.getVelocityY(), fullSpeed);  // Flipped, so going up is positive
     values[2] = player.isGrounded() ? 1.0f : 0.0f;
     values[3] = player.getMode() == PlayerMode::Ship ? 1.0f : 0.0f;
 
 
 
-    // Then 8 numbers for each of the next 5 objects, nearest first:
+    // Then 8 numbers for each of the next 8 objects, nearest first:
     //   +0 1 if it's a block             (only one of these four is 1)
     //   +1 1 if it's a spike
     //   +2 1 if it's a cube portal
     //   +3 1 if it's a ship portal
-    //   +4 distance from the player's right edge (negative = already reached)
-    //   +5 height of its bottom edge above the floor
-    //   +6 width
+    //   +4 distance to where it starts   (negative = already reached)
+    //   +5 distance to where it ends
+    //   +6 height of its bottom edge above the floor
     //   +7 height from its bottom to its top
 
     // Only the first few are needed, so don't bother sorting the rest.
@@ -106,16 +117,26 @@ Observation observe(const Game& game) {
                       objects.begin() + static_cast<std::ptrdiff_t>(count),
                       objects.end(), comesFirst);
 
+    const float playerRight = playerRect.x + playerRect.w;
     for (std::size_t i = 0; i < count; ++i) {
         const SeenObject& object = objects[i];
         const std::size_t start = playerValues + i * valuesPerObject;
 
         // Turn on the one type number that matches, and leave the others at 0.
-        values[start + static_cast<std::size_t>(object.type)] = 1.0f;
-        values[start + 4] = object.box.x - (playerRect.x + playerRect.w);
-        values[start + 5] = heightAboveFloor(object.box);
-        values[start + 6] = object.box.w;
-        values[start + 7] = object.box.h;
+        values[start + static_cast<std::size_t>(object.type)] = 1.0f;                       // what type it is
+        values[start + 4] = scale(object.box.x - playerRight, farDistance);                 // distance to its left edge
+        values[start + 5] = scale(object.box.x + object.box.w - playerRight, farDistance);  // distance to its right edge
+        values[start + 6] = scale(heightAboveFloor(object.box), fullHeight);                // how high its bottom is
+        values[start + 7] = scale(object.box.h, fullHeight);                                // how tall it is
+    }
+
+    // If there are fewer than 8 objects left, fill the empty places by setting
+    // both distances to 1 (far away). Leaving them at 0 would look like an
+    // object touching the player.
+    for (std::size_t i = count; i < observedObjects; ++i) {
+        const std::size_t start = playerValues + i * valuesPerObject;
+        values[start + 4] = 1.0f;
+        values[start + 5] = 1.0f;
     }
     return values;
 }

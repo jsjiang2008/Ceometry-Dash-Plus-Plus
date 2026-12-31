@@ -150,6 +150,7 @@ add_executable(ceometry-tests
     tests/CollisionTests.cpp
     tests/GameTests.cpp
     tests/ReplayTests.cpp
+    tests/ObservationTests.cpp
 )
 target_link_libraries(ceometry-tests PRIVATE ceometry_core GTest::gtest_main)
 target_compile_options(ceometry-tests PRIVATE
